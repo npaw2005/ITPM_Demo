@@ -1,0 +1,1 @@
+Temporary marker for verifying GitHub-to-Jira pull request author identity mapping.
