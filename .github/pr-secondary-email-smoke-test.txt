@@ -1,0 +1,1 @@
+Temporary marker for verifying Git commit email matching with the Jira account.
