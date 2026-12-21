@@ -1,118 +1,162 @@
-# Live Demo: Windows, Copilot, Jira, and Pull Requests
+# Live Demo: WSL Debian, Copilot, Jira, and Pull Requests
 
-This is a facilitator's runbook for a live Windows Sandbox demo using the separate `ITPM_Demo` GitHub repository and `DEMO` Jira project. The original `SCRUM` project and `ITPM_G7` repository are not the demo targets.
+This facilitator runbook uses the isolated `ITPM_Demo` GitHub repository and `DEMO` Jira project. The team develops in WSL2 Debian Testing, uses VS Code opened from WSL, and connects Chrome DevTools MCP in WSL to Chrome running on Windows. The original `SCRUM` project and `ITPM_G7` GitHub repository remain separate from this demo.
 
-The product stack is still undecided. The prepared exercise is documentation-only so it demonstrates Jira-to-branch-to-PR-to-QA without quietly choosing an application stack. Once the team decides its stack, use a real product story for a coding demo.
+The product stack is still undecided. The demo exercises two documentation-only product specifications and their QA evidence; it does not pretend an application has been implemented.
 
 ## Before recording
 
-- Start Windows Sandbox and confirm it has internet access.
-- Have the GitHub, Atlassian and Slack sign-in details available; sign in as the same user who has access to the demo repo and Jira site.
-- Ask the lead QA to use a different GitHub account from the PR author. GitHub does not count the PR author as an approving reviewer.
-- Confirm `DEMO Sprint 1` is active (December 21, 2026–January 4, 2027), `DEMO-1` and `DEMO-2` are in it, and the GitHub `main` ruleset requires a PR and one approval.
-- The Jira app is connected to the public Slack channel [`#itpm-demo`](https://app.slack.com/client/T0CUAQEF3BN/C0CU1SZ13AB) and the `DEMO` project. The existing `#demo` is private, so it was not reused. Have the PM and lead QA join `#itpm-demo` before recording.
-- The Slack connection posts issue-created notifications; it does not restore the deleted assignee-update automation.
-- Keep secrets, tokens and personal browser content out of the recording.
+- In Windows PowerShell, confirm `wsl --list --verbose` shows the team's Debian distribution running as WSL version 2. In Debian, verify `/etc/os-release` identifies the approved Debian Testing environment and check internet access. Do not assume the standard Debian Store image is Testing; provision the team's Testing image before the demo.
+- Have GitHub, Atlassian, and Slack access ready. The PM and lead QA should join public Slack channel [`#itpm-demo`](https://app.slack.com/client/T0CUAQEF3BN/C0CU1SZ13AB).
+- Ask the lead QA to use a GitHub account different from the PR author; GitHub does not count the PR author as an approving reviewer.
+- Confirm `DEMO Sprint 1` is active, `DEMO-1`/`DEMO-2` and their Dev/QA subtasks are in it, the two PO candidates are in the backlog, and the `main` ruleset requires a PR and one approval.
+- The Jira app is connected to `#itpm-demo` and the `DEMO` project. The Slack connection posts issue-created notifications; it does not restore the deleted assignee-update automation.
+- Keep secrets, tokens, and personal browser content out of the recording.
 
-## 1. Set up Windows and VS Code
+## 1. Prepare WSL, VS Code, and the Windows browser
 
-Install these in the Windows Sandbox:
+### Install Linux tools in Debian
 
-1. **Git for Windows:** <https://git-scm.com/download/win>
-2. **Visual Studio Code:** <https://code.visualstudio.com/download>
-3. **Node.js LTS (includes npm):** <https://nodejs.org/en/download>
-4. **Google Chrome stable:** <https://www.google.com/chrome/>
-5. **GitHub CLI (`gh`):** open PowerShell **as Administrator** and install it machine-wide with WinGet:
+Use WSL2 with the team's Debian Testing distribution. Confirm it is the approved Testing image before installing tools. In the WSL terminal, inspect the OS and install the repository tools:
 
-   ```powershell
-   winget install --id GitHub.cli --exact --scope machine
-   ```
-
-   If WinGet reports that machine scope is unavailable, run `winget install --id GitHub.cli --exact` from an elevated PowerShell window and accept the installer’s system-wide option if offered. Close and reopen PowerShell after installation so the updated `PATH` is loaded.
-
-Use the defaults in the installers. Open PowerShell and verify:
-
-```powershell
-git --version
-node --version
-npm --version
-gh --version
+```bash
+cat /etc/os-release
+sudo apt update
+sudo apt install -y ca-certificates curl git gh nodejs npm
 ```
 
-Clone and open the demo repo:
+Ask Copilot Agent to help if needed:
 
-```powershell
-git clone https://github.com/npaw2005/ITPM_Demo.git
-cd ITPM_Demo
+```text
+I am working in WSL2 Debian Testing. First inspect /etc/os-release and confirm the current directory. Install only missing Linux packages required for this repository using apt: ca-certificates, curl, git, gh, nodejs, and npm. Explain the package list before using sudo, then run the installation and verify each command. Do not install Chrome in WSL; the browser is running on Windows. Do not install Windows software, add project dependencies, or choose an application stack.
+```
+
+Verify the tools in the WSL shell:
+
+```bash
+git --version
+gh --version
+node --version
+npm --version
+npx --version
+```
+
+Sign in to GitHub CLI separately from the VS Code GitHub account:
+
+```bash
+gh auth login --hostname github.com --git-protocol https --web
+gh auth status
+```
+
+### Clone the demo repository and start VS Code from WSL
+
+The following uses the requested local directory name `ITPM_G7` for the demo checkout. It is only a local folder name: the `origin` remote remains `ITPM_Demo`, not the original team repository.
+
+```bash
+git clone https://github.com/npaw2005/ITPM_Demo.git ITPM_G7
+cd ITPM_G7
 code .
 ```
 
-If `code` is not recognized, open VS Code and choose **File > Open Folder**, then select the cloned `ITPM_Demo` folder.
+If `code` is not found, install VS Code on Windows, install the **Remote - WSL** extension, reopen the Debian terminal, and retry `code .`. Confirm the VS Code status bar says **WSL: Debian** before continuing. Trust the workspace and install the recommended Copilot, GitHub Pull Requests, and Remote - WSL extensions. Use the VS Code integrated terminal connected to WSL, not a Windows PowerShell terminal.
 
-In VS Code:
+### Connect WSL's Chrome DevTools MCP to Windows Chrome
 
-1. Trust the cloned workspace.
-2. Install the recommended GitHub Copilot and GitHub Pull Requests extensions if VS Code offers them.
-3. Sign in to GitHub from the Accounts menu and confirm Copilot Chat is available.
-4. If you plan to use GitHub CLI commands, authenticate it separately from VS Code with `gh auth login --hostname github.com --git-protocol https --web`, then verify with `gh auth status`. VS Code's GitHub sign-in does not automatically sign `gh` in.
-5. Open Copilot Chat and select **Agent** mode. Open the MCP servers/tools menu and start `atlassian` and `chromeDevTools` if they have not started.
-6. On the first Atlassian connection, complete the browser OAuth sign-in and authorize the `itpmgroup.atlassian.net` site. Never paste an API token into chat or commit credentials.
-7. Approve the Chrome DevTools MCP server only after reviewing the trust prompt. It can inspect and control Chrome pages, including authenticated pages. Use a clean Chrome profile for the demo.
+The team runs Chrome on Windows with a dedicated debugging profile. In Windows PowerShell, start it with the agreed command:
 
-The repo-level `.mcp.json` supplies the two MCP definitions. Atlassian is hosted remotely; Chrome DevTools is downloaded with `npx` on first start. When VS Code is opened through Remote - WSL instead of as a Windows workspace, the MCP command runs in WSL and requires Node.js and Chrome there.
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="C:\chrome-debug-profile"
+```
 
-## 2. Developer: take a Jira item through a PR
+For WSL to reach the Windows localhost port, use WSL2 mirrored networking (supported on Windows 11 22H2 and later). If `%UserProfile%\.wslconfig` already has a `[wsl2]` section, add `networkingMode=mirrored` under it rather than replacing the file. If it has no section, add:
 
-Open the `ITPM Demo` project in Jira and its active sprint. Assign the unassigned developer story **DEMO-1** to yourself and move it to **In Progress**. Read its acceptance criteria before changing files.
+```ini
+[wsl2]
+networkingMode=mirrored
+```
 
-Paste this into Copilot Chat in Agent mode:
+Then run `wsl --shutdown` in PowerShell, reopen Debian, and start Chrome again. From WSL, verify the Windows Chrome DevTools endpoint:
+
+```bash
+curl -fsS http://127.0.0.1:9222/json/version
+```
+
+The response should be JSON containing the browser version and a `webSocketDebuggerUrl`. The workspace-root `.mcp.json` is the portable Copilot MCP configuration and launches Chrome DevTools MCP with `--browser-url=http://127.0.0.1:9222`; it connects to this Windows browser and does not launch a Linux Chrome. Keep `.mcp.json` at the repository root, not in `.vscode/`. Do not continue to the MCP demo if the endpoint check fails. Chrome DevTools can control authenticated tabs; use only the dedicated profile and do not expose port 9222 to other machines.
+
+In the VS Code window opened from WSL, select the Copilot Agent session for this workspace. Run **MCP: List Servers** and start `chromeDevTools` (and `atlassian` when needed). On first Atlassian use, complete browser OAuth and authorize `itpmgroup.atlassian.net`. Never paste a token into chat or commit credentials. Verify Chrome MCP from this exact session with a read-only request to list open tabs; neither this guide's `curl` check nor Chrome tools available in another client/session prove that Copilot can use the workspace server. If the tool is missing, check the VS Code server list/output and workspace trust, then restart the server; do not report success until the tool returns tabs.
+
+For the first setup, paste this into Copilot Agent:
 
 ```text
-Use the Atlassian MCP to read the Jira issue I am working on in the DEMO project, including its description and acceptance criteria. Summarize the acceptance criteria and propose the smallest implementation plan. Do not edit files until I approve the plan. Follow this repository's AGENTS.md and README. This demo repo has no chosen product stack, so keep this exercise documentation-only; do not invent a framework, runtime, dependency, test result, or CI check.
+Read every Markdown file in this repository, plus .mcp.json and .vscode/extensions.json. Follow the repository setup instructions and .ai-standards/AGENTS.md. I am in WSL2 Debian; verify the distro and install only missing required Linux packages after explaining the apt commands and getting my approval for sudo. Do not install Chrome in WSL. Confirm this VS Code window is connected to the WSL workspace, and use the workspace-root .mcp.json as the Copilot MCP configuration. Help me start chromeDevTools from MCP: List Servers. First verify http://127.0.0.1:9222/json/version from this WSL terminal, then make a read-only Chrome DevTools MCP tool call in this same Copilot session to list tabs. Do not claim it works based only on the config, curl, or tools available in another client/session. If a check fails, explain the exact human action needed and stop short of claiming success. Do not expose port 9222 or use a personal browser profile.
 ```
 
-After confirming the plan, create a Jira-keyed branch. Substitute the actual issue key:
+## 2. Product Owner: refine and prioritize backlog candidates
 
-```powershell
-git switch -c docs/DEMO-1-windows-mcp-troubleshooting
+Open the `ITPM Demo` project and its backlog in Jira. The sprint contains two ready-to-demonstrate product stories:
+
+- `DEMO-1` — specify a customer-owned vehicle service history, under `DEMO-3`.
+- `DEMO-2` — define explainable sample maintenance recommendations, under `DEMO-4`.
+
+Two deliberately unrefined stories are in the backlog:
+
+- `DEMO-9` — choose service appointment reminder preferences.
+- `DEMO-10` — find a service record in vehicle history.
+
+Have the PO open each candidate, identify missing decisions and acceptance criteria, then demonstrate dragging a candidate into a sprint and moving it back to the backlog. Do not leave a candidate committed to the active sprint unless the team has actually refined and selected it. Leave story points unset until refinement.
+
+## 3. Developer: take a Jira item through a PR
+
+For the service-history scenario, assign the `[Dev]` subtask `DEMO-5` to yourself and keep its parent story `DEMO-1` in view. Read the acceptance criteria and detailed subtask description before editing.
+
+Ask Copilot Chat in Agent mode:
+
+```text
+Use the Atlassian MCP to read DEMO-5 and its parent DEMO-1, including all acceptance criteria. Summarize the requested artifact and propose the smallest implementation plan. Do not edit files until I approve. Follow .ai-standards/AGENTS.md and README.md. This repository has no selected application stack, so deliver only the Markdown specified by the Jira issue; do not invent a framework, runtime, dependency, test result, or CI check.
 ```
 
-Have Copilot make a narrowly scoped documentation change, then review the diff yourself. Use the actual issue key in the commit and PR title:
+After agreeing on the plan, create a Jira-keyed branch:
 
-```powershell
+```bash
+git switch -c docs/DEMO-5-service-history-spec
+```
+
+Create `docs/demo/service-history-spec.md` as described in `DEMO-5`. Review the diff yourself, then commit and push the feature branch:
+
+```bash
 git status
 git diff
-git add README.md
-git commit -m "docs(DEMO-1): clarify Windows MCP setup"
-git push -u origin docs/DEMO-1-windows-mcp-troubleshooting
+git add docs/demo/service-history-spec.md
+git commit -m "docs(DEMO-5): specify service history behavior"
+git push -u origin docs/DEMO-5-service-history-spec
 ```
 
-Create a PR from that branch to `main` using the GitHub Pull Requests view or GitHub in the browser. Fill in the PR template, link the Jira issue in the title or description, describe the change, list actual verification (or say no automated tests apply), and request the lead QA as reviewer. Do not merge your own PR or push directly to `main`.
+Create a PR to `main` using the GitHub Pull Requests view or GitHub in the browser. Use `DEMO-5` in the PR title, describe the acceptance coverage, record only checks actually run, and request the lead QA as reviewer. Do not merge your own PR or push directly to `main`.
 
-Useful Copilot prompt after editing:
+Before handoff, ask Copilot to review without editing:
 
 ```text
-Review my current diff against the Jira acceptance criteria and repository instructions. Do not change files. Identify missing criteria, inaccurate setup steps, secrets, unrelated edits, or claims of tests/CI that were not actually run. Separate checks I ran from checks you only recommend.
+Review my current diff read-only against DEMO-5 and parent DEMO-1. Identify missing acceptance coverage, unsupported assumptions, unrelated edits, secrets, or fabricated test/CI claims. Separate checks I ran from checks you only recommend.
 ```
 
-## 3. QA: independently test and approve the PR
+## 4. QA: independently verify and approve
 
-The lead QA takes **DEMO-2**, checks that the Jira key and acceptance criteria match, reviews the file diff, and verifies the Windows install and MCP sign-in steps. Ask the developer for evidence where a command or behavior cannot be reproduced. A green check that does not exist is not test evidence; this repo has no CI workflow yet.
+The lead QA takes `[QA]` subtask `DEMO-6` and reviews the PR for `DEMO-5`. Read the acceptance criteria and create the specified `docs/demo/service-history-qa-matrix.md`. Check field definitions, date validation, zero and negative odometer values, create/view/edit/remove flows, empty history, owner-only access, synthetic examples, and criterion-to-evidence traceability.
 
-In VS Code, check out the PR using the GitHub Pull Requests extension, then paste:
+Ask Copilot to help with a read-only review:
 
 ```text
-Use the Atlassian MCP to read the linked DEMO Jira issue and its acceptance criteria. Review the current PR diff read-only against each criterion and the repository instructions. Do not edit files, approve, merge, or claim any test passed unless you personally ran it and observed the result. List concrete findings with file/line references, Windows-specific edge cases to test, and the exact checks still outstanding. If there are no findings, say what you verified and what you could not verify.
+Use the Atlassian MCP to read DEMO-6 and its parent DEMO-1, then review the linked PR diff read-only. Compare it with each acceptance criterion and the repository instructions. Do not edit files, approve, merge, or claim any test passed unless you personally ran it and observed the result. List concrete findings with file/line references, Windows-host-to-WSL Chrome connectivity checks still outstanding, and what you could not verify.
 ```
 
-The QA reviewer must make the approval decision in GitHub after their own review. If changes are requested, the developer updates the same branch and QA reviews the new diff. On approval, use **Squash and merge** only after GitHub shows the required approval and all available checks have passed. No CI status checks are configured because the repository has no CI workflow. Confirm the PR is merged, then transition the Jira issue to **Done** with the merge evidence.
+The QA reviewer must make the approval decision in GitHub after independent review. If changes are requested, the developer updates the same branch and QA checks the new diff. On approval, use **Squash and merge** only after GitHub shows the required approval and all available checks have passed. This repository has no CI workflow, so there are no required CI status checks. Record actual verification evidence in Jira; do not describe documentation review as application/runtime testing.
 
-## 4. Suggested recording flow
+## 5. Suggested recording flow
 
-1. **PM:** state the tiny story goal and acceptance criteria in Jira.
-2. **SM/Dev (Niduka):** show `DEMO Sprint 1`, self-assign `DEMO-1`, move it to In Progress, ask Copilot to read/plan, then create the Jira-named branch.
-3. **Dev:** make the bounded documentation edit, inspect the diff, commit, push the branch, and open the PR.
-4. **Lead QA:** inspect the acceptance criteria and PR diff independently, test the Windows steps, record actual evidence, and approve or request changes.
-5. **SM:** demonstrate that a PR without QA approval cannot merge; after approval, squash-merge and record the result in Jira.
+1. **PO:** open the backlog, explain why `DEMO-9` and `DEMO-10` need refinement, and demonstrate dragging a candidate to a sprint and back.
+2. **SM/Dev (Niduka):** show the active sprint and `DEMO-1` / `DEMO-5`, self-assign the Dev subtask, ask Copilot to read and plan, and create the Jira-keyed branch.
+3. **Dev:** create the bounded service-history specification, inspect the diff, commit, push the branch, and open the PR.
+4. **Lead QA:** inspect the acceptance criteria and PR diff independently, prepare the QA matrix, record real evidence, and approve or request changes.
+5. **SM:** show the merge restriction before approval; after approval, squash-merge and record the result in Jira.
 
-Keep `DEMO-1` and `DEMO-2` separate from the real `SCRUM` backlog. The demo project is a practice environment, not evidence that the final product stack has been selected.
+Keep all demo work in `ITPM_Demo` and `DEMO`; do not use the original `ITPM_G7` remote or `SCRUM` project for the practice exercise.

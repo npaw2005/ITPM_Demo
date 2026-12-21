@@ -13,6 +13,8 @@ Examples:
 - `test/PROJ-21-recommendation-edge-cases`
 - `docs/PROJ-25-ai-feature-documentation`
 
+Run Git, GitHub CLI, and MCP commands from the repository's WSL2 Debian Testing shell. `code .` should open the WSL workspace; do not switch to a Windows-side clone for the demo.
+
 ## Commit format
 
 Use Conventional Commit format with a Jira key in the scope:
