@@ -22,6 +22,13 @@ Install these in the Windows Sandbox:
 2. **Visual Studio Code:** <https://code.visualstudio.com/download>
 3. **Node.js LTS (includes npm):** <https://nodejs.org/en/download>
 4. **Google Chrome stable:** <https://www.google.com/chrome/>
+5. **GitHub CLI (`gh`):** open PowerShell **as Administrator** and install it machine-wide with WinGet:
+
+   ```powershell
+   winget install --id GitHub.cli --exact --scope machine
+   ```
+
+   If WinGet reports that machine scope is unavailable, run `winget install --id GitHub.cli --exact` from an elevated PowerShell window and accept the installer’s system-wide option if offered. Close and reopen PowerShell after installation so the updated `PATH` is loaded.
 
 Use the defaults in the installers. Open PowerShell and verify:
 
@@ -29,6 +36,7 @@ Use the defaults in the installers. Open PowerShell and verify:
 git --version
 node --version
 npm --version
+gh --version
 ```
 
 Clone and open the demo repo:
@@ -46,9 +54,10 @@ In VS Code:
 1. Trust the cloned workspace.
 2. Install the recommended GitHub Copilot and GitHub Pull Requests extensions if VS Code offers them.
 3. Sign in to GitHub from the Accounts menu and confirm Copilot Chat is available.
-4. Open Copilot Chat and select **Agent** mode. Open the MCP servers/tools menu and start `atlassian` and `chromeDevTools` if they have not started.
-5. On the first Atlassian connection, complete the browser OAuth sign-in and authorize the `itpmgroup.atlassian.net` site. Never paste an API token into chat or commit credentials.
-6. Approve the Chrome DevTools MCP server only after reviewing the trust prompt. It can inspect and control Chrome pages, including authenticated pages. Use a clean Chrome profile for the demo.
+4. If you plan to use GitHub CLI commands, authenticate it separately from VS Code with `gh auth login --hostname github.com --git-protocol https --web`, then verify with `gh auth status`. VS Code's GitHub sign-in does not automatically sign `gh` in.
+5. Open Copilot Chat and select **Agent** mode. Open the MCP servers/tools menu and start `atlassian` and `chromeDevTools` if they have not started.
+6. On the first Atlassian connection, complete the browser OAuth sign-in and authorize the `itpmgroup.atlassian.net` site. Never paste an API token into chat or commit credentials.
+7. Approve the Chrome DevTools MCP server only after reviewing the trust prompt. It can inspect and control Chrome pages, including authenticated pages. Use a clean Chrome profile for the demo.
 
 The repo-level `.mcp.json` supplies the two MCP definitions. Atlassian is hosted remotely; Chrome DevTools is downloaded with `npx` on first start. When VS Code is opened through Remote - WSL instead of as a Windows workspace, the MCP command runs in WSL and requires Node.js and Chrome there.
 
