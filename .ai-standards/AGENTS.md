@@ -16,6 +16,7 @@ These instructions apply to all human and AI contributors working in this reposi
 
 - Use WSL2 with Debian Testing as the team's default development environment. Run repository commands and VS Code MCP servers inside that WSL workspace; do not install Linux tools in Windows or Windows applications in WSL.
 - Before setup work, inspect `/etc/os-release` and the repository requirements. Install only missing Linux packages needed for this workspace with `apt`, explaining the package list and requesting `sudo` approval as required. Do not install Linux Chrome: Chrome runs on Windows and the DevTools MCP connects to it at `http://127.0.0.1:9222`.
+- Verify MCP access from the same VS Code Copilot session opened in the WSL workspace. A checked-in `.mcp.json`, a successful endpoint `curl`, or Chrome tools available in another client/session do not prove this session can use the server. Start `chromeDevTools` from this workspace's `.mcp.json` and make a read-only tool call that lists tabs before reporting it as working. If the endpoint or tool call fails, report the exact blocker and the next human action; do not silently use another browser connection or claim success.
 - Do not silently change the product stack while installing environment packages.
 - Read the repository structure and existing patterns before implementation.
 - Use testable acceptance criteria and add focused tests for behavior changed or introduced.

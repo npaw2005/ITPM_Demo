@@ -81,9 +81,15 @@ Then run `wsl --shutdown` in PowerShell, reopen Debian, and start Chrome again. 
 curl -fsS http://127.0.0.1:9222/json/version
 ```
 
-The response should be JSON containing the browser version and a `webSocketDebuggerUrl`. The checked-in `.mcp.json` launches Chrome DevTools MCP with `--browser-url=http://127.0.0.1:9222`; it connects to this Windows browser and does not launch a Linux Chrome. Do not continue to the MCP demo if the endpoint check fails. Chrome DevTools can control authenticated tabs; use only the dedicated profile and do not expose port 9222 to other machines.
+The response should be JSON containing the browser version and a `webSocketDebuggerUrl`. The workspace-root `.mcp.json` is the portable Copilot MCP configuration and launches Chrome DevTools MCP with `--browser-url=http://127.0.0.1:9222`; it connects to this Windows browser and does not launch a Linux Chrome. Keep `.mcp.json` at the repository root, not in `.vscode/`. Do not continue to the MCP demo if the endpoint check fails. Chrome DevTools can control authenticated tabs; use only the dedicated profile and do not expose port 9222 to other machines.
 
-In VS Code Copilot Chat, select **Agent** mode and start the `atlassian` and `chromeDevTools` MCP servers. On first Atlassian use, complete browser OAuth and authorize `itpmgroup.atlassian.net`. Never paste a token into chat or commit credentials.
+In the VS Code window opened from WSL, select the Copilot Agent session for this workspace. Run **MCP: List Servers** and start `chromeDevTools` (and `atlassian` when needed). On first Atlassian use, complete browser OAuth and authorize `itpmgroup.atlassian.net`. Never paste a token into chat or commit credentials. Verify Chrome MCP from this exact session with a read-only request to list open tabs; neither this guide's `curl` check nor Chrome tools available in another client/session prove that Copilot can use the workspace server. If the tool is missing, check the VS Code server list/output and workspace trust, then restart the server; do not report success until the tool returns tabs.
+
+For the first setup, paste this into Copilot Agent:
+
+```text
+Read every Markdown file in this repository, plus .mcp.json and .vscode/extensions.json. Follow the repository setup instructions and .ai-standards/AGENTS.md. I am in WSL2 Debian; verify the distro and install only missing required Linux packages after explaining the apt commands and getting my approval for sudo. Do not install Chrome in WSL. Confirm this VS Code window is connected to the WSL workspace, and use the workspace-root .mcp.json as the Copilot MCP configuration. Help me start chromeDevTools from MCP: List Servers. First verify http://127.0.0.1:9222/json/version from this WSL terminal, then make a read-only Chrome DevTools MCP tool call in this same Copilot session to list tabs. Do not claim it works based only on the config, curl, or tools available in another client/session. If a check fails, explain the exact human action needed and stop short of claiming success. Do not expose port 9222 or use a personal browser profile.
+```
 
 ## 2. Product Owner: refine and prioritize backlog candidates
 
