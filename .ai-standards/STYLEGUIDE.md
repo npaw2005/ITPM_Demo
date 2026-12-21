@@ -12,6 +12,12 @@ Until the implementation stack is selected, use clear feature-oriented directori
 
 Keep root files minimal. Add a README only when setup commands and architecture scope can be stated accurately.
 
+## Development environment
+
+- Use WSL2 with Debian Testing as the default developer shell. Open the repository from that shell with `code .` so Git, Node.js, `gh`, and MCP processes run inside WSL.
+- Install workspace prerequisites with Debian `apt`; do not install a second Linux browser for MCP.
+- Chrome DevTools MCP connects from WSL to Windows Chrome at `http://127.0.0.1:9222`. Use WSL mirrored networking or another verified localhost-forwarding setup.
+
 ## Coding standards
 
 - Prefer descriptive names that match domain language: car profile, service package, booking, and notification.

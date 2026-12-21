@@ -9,6 +9,7 @@
 
 ## Sprint cadence
 
+- Developers use the shared WSL2 Debian Testing environment and open the repository from its WSL directory with `code .`; Windows Chrome is used only as the remote browser for DevTools MCP.
 - Sprint length: two weeks.
 - Sprint Planning: select stories from the top of the ordered Product Backlog and agree the Sprint Goal.
 - Daily Scrum: async updates in Jira once per workday with completed work, plan for the day, and blockers.

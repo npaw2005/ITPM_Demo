@@ -14,6 +14,9 @@ These instructions apply to all human and AI contributors working in this reposi
 
 ## Working practice
 
+- Use WSL2 with Debian Testing as the team's default development environment. Run repository commands and VS Code MCP servers inside that WSL workspace; do not install Linux tools in Windows or Windows applications in WSL.
+- Before setup work, inspect `/etc/os-release` and the repository requirements. Install only missing Linux packages needed for this workspace with `apt`, explaining the package list and requesting `sudo` approval as required. Do not install Linux Chrome: Chrome runs on Windows and the DevTools MCP connects to it at `http://127.0.0.1:9222`.
+- Do not silently change the product stack while installing environment packages.
 - Read the repository structure and existing patterns before implementation.
 - Use testable acceptance criteria and add focused tests for behavior changed or introduced.
 - Use shift-left quality: developers add unit or component tests and peer-review PRs; QA verifies acceptance criteria, edge cases, exploratory behavior, and PR evidence.
