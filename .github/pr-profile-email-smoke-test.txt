@@ -1,0 +1,1 @@
+Temporary marker for verifying Jira author mapping with the public profile email.
