@@ -170,7 +170,7 @@ copilot
 Once signed in, paste this prompt into **Copilot CLI**:
 
 ```text
-I am on a fresh WSL2 Debian install and want to switch this distro to the Debian testing branch. First inspect /etc/os-release, /etc/apt/sources.list, and /etc/apt/sources.list.d/ to check whether this image uses traditional sources.list or DEB822 debian.sources. Back up whichever file is active, then update it to use testing, testing-updates, and testing-security with components main contrib non-free-firmware (do not duplicate both formats, and do NOT include testing-backports because Debian testing has no backports suite). Show me the exact file change and verify there are no syntax or duplicate-source issues. Do NOT run apt full-upgrade yourself — stop and notify me when the sources are ready so I can run sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y manually.
+I am on a fresh WSL2 Debian install and want to switch this distro to the Debian testing branch. First inspect /etc/os-release, /etc/apt/sources.list, and /etc/apt/sources.list.d/ to check whether this image uses traditional sources.list or DEB822 debian.sources (and note the exact keyring path, such as debian-archive-keyring.pgp or .gpg). Back up whichever file is active, then update it to use testing, testing-updates, and testing-security with components main contrib non-free-firmware (do not duplicate both formats, and do NOT include testing-backports because Debian testing has no backports suite). Show me the exact file change and verify there are no syntax or duplicate-source issues. Do NOT run apt full-upgrade yourself — stop and notify me when the sources are ready so I can run sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y manually.
 ```
 
 Exit Copilot CLI (`/exit` or `Ctrl+C` twice) or open a second Debian tab, then run the upgrade yourself:
@@ -186,19 +186,7 @@ cat /etc/os-release
 cat /etc/debian_version
 ```
 
-Now install `gh`, `nodejs`, and `npm` directly from Debian Testing (which provides **Node.js 24.x** for `npx` and MCP servers):
-
-```bash
-sudo apt install -y gh nodejs npm
-node --version && npm --version && npx --version && gh --version
-```
-
-*(Optional now, or Copilot in VS Code will remind you)* authenticate GitHub CLI separately from VS Code:
-
-```bash
-gh auth login --hostname github.com --git-protocol https --web
-gh auth status
-```
+*(You can skip installing `gh`, `nodejs`, and `npm` manually — Copilot Agent in **1.6** will install them and handle the GitHub CLI keyring automatically if needed.)*
 
 ### 1.5 Clone the demo repo and open VS Code in WSL
 
@@ -223,7 +211,7 @@ Paste this single setup prompt into **Copilot Agent**:
 ```text
 Read every Markdown file in this repository, plus .mcp.json and .vscode/extensions.json. Follow the repository setup instructions and .ai-standards/AGENTS.md.
 
-1. Environment check: Confirm this VS Code window is connected to the WSL2 Debian Testing workspace. Verify git, gh, node, npm, and npx are installed and check gh auth status. If any Linux package is missing, explain the apt command before using sudo and install only what is missing. If gh is not authenticated, stop short of claiming it is ready and tell me to run `gh auth login --hostname github.com --git-protocol https --web`. Do not install Chrome in WSL; Windows Chrome is already running with --remote-debugging-port=9222 and signed in to GitHub and Jira.
+1. Linux tools & GitHub CLI: Confirm this VS Code window is connected to the WSL2 Debian Testing workspace (inspect `/etc/os-release`). Install any missing required Linux packages using `apt`: `ca-certificates`, `curl`, `git`, `gh`, `nodejs`, and `npm` (explain the commands before using `sudo`). If `gh` is not available in Debian testing (`Unable to locate package gh`), do NOT mix Debian unstable/sid — instead add GitHub's official APT keyring and repository (`/etc/apt/keyrings/githubcli-archive-keyring.gpg` and `/etc/apt/sources.list.d/github-cli.list` pointing to `https://cli.github.com/packages stable main`), run `sudo apt update`, and install `gh`. Verify `git --version`, `gh --version`, `node --version`, `npm --version`, and `npx --version`. Then check `gh auth status`; if not authenticated, stop short of claiming it is ready and tell me to run `gh auth login --hostname github.com --git-protocol https --web`. Do not install Chrome in WSL; Windows Chrome is already running with --remote-debugging-port=9222 and signed in to GitHub and Jira.
 
 2. Extensions: Inspect .vscode/extensions.json and install any missing recommended VS Code extensions using `code --install-extension` from the WSL integrated terminal, then verify which ones are installed.
 
@@ -306,8 +294,8 @@ The QA reviewer must make the approval decision in GitHub after independent revi
 ## 5. Suggested recording flow
 
 0. **Manual bootstrap:** enable `Microsoft-Windows-Subsystem-Linux` and `VirtualMachinePlatform`, reboot, install WSL2 (`wsl.exe`) + Debian, launch Windows Chrome with remote debugging (logged into GitHub & Jira), configure `sudo`/`sudoers` and relogin, install `ca-certificates curl git` + standalone Copilot CLI (`https://gh.io/copilot-install`), and install VS Code + **WSL** extension (`ms-vscode-remote.remote-wsl`) on Windows.
-1. **AI-assisted Debian Testing upgrade:** run `copilot` (`/login`) to back up and switch APT sources to `testing`, run `sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y`, install `gh nodejs npm` (Node 24.x), clone `ITPM_Demo`, and run `code .`.
-2. **AI-assisted VS Code setup:** trust the workspace, sign in with GitHub OAuth, and paste the **1.6** Copilot Agent prompt to install extensions, verify tools/auth, check/configure `.wslconfig` if needed, start MCP servers, and verify Chrome DevTools tabs.
+1. **AI-assisted Debian Testing upgrade:** run `copilot` (`/login`) to back up and switch APT sources to `testing`, run `sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y`, then go straight to `git clone` `ITPM_Demo` and `code .`.
+2. **AI-assisted VS Code setup:** trust the workspace, sign in with GitHub OAuth, and paste the **1.6** Copilot Agent prompt to install `gh`/`nodejs`/`npm` (adding GitHub's official APT keyring/repo if `gh` isn't in Debian `testing`), install extensions, verify `gh auth`, check/configure `.wslconfig` if needed, start MCP servers, and verify Chrome DevTools tabs.
 3. **PO:** open the backlog, explain why `DEMO-9` and `DEMO-10` need refinement, and demonstrate dragging a candidate to a sprint and back.
 4. **SM/Dev (Niduka):** show the active sprint and `DEMO-1` / `DEMO-5`, self-assign the Dev subtask, ask Copilot to read and plan, and create the Jira-keyed branch.
 5. **Dev:** create the bounded service-history specification, inspect the diff, commit, push the branch, and open the PR.
