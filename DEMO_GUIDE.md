@@ -1,12 +1,12 @@
 # Live Demo: AI-Assisted WSL2 Debian Testing, Copilot, Jira, and Pull Requests
 
-This facilitator runbook uses the isolated `ITPM_Demo` GitHub repository and `DEMO` Jira project. It is written for a **clean Windows PC (from scratch)** with an **AI-first setup flow**: you manually bootstrap WSL2 Debian, `sudo`, VS Code (with the **WSL** extension), Windows Chrome (with remote debugging), and **GitHub Copilot CLI** — then let **Copilot CLI** switch Debian's APT sources to `testing` and let **VS Code Copilot Agent** handle the remaining repo setup (reading docs, installing extensions, checking tools, configuring WSL networking if needed, and verifying MCP servers) before transitioning into the PO, Dev, and QA demo.
+This facilitator runbook uses the isolated `ITPM_Demo` GitHub repository and `DEMO` Jira project. It is written for a **clean Windows PC (from scratch)** with an **AI-first setup flow**: you manually bootstrap WSL2 Debian, `sudo`, VS Code (with the **WSL** extension), **Windows Node.js LTS**, Windows Chrome (with remote debugging), and **GitHub Copilot CLI** — then let **Copilot CLI** switch Debian's APT sources to `testing` and let **VS Code Copilot Agent** handle the remaining repo setup (reading docs, installing Linux tools & extensions, configuring `chromeDevTools` via WSL interop with Windows `node.exe` — **no `networkingMode=mirrored` needed** — and verifying MCP servers) before transitioning into the PO, Dev, and QA demo.
 
 The original `SCRUM` project and `ITPM_G7` GitHub repository remain separate from this demo. The product stack is still undecided; the demo exercises two documentation-only product specifications and their QA evidence, not an implemented application.
 
 ## Before recording
 
-- Confirm you are on **Windows 11 22H2 or later** (required for WSL2 mirrored networking) with **Administrator access** on Windows and working internet access.
+- Confirm you are on **Windows 10/11** with **WSL2**, **Administrator access** on Windows, and working internet access. *(No `networkingMode=mirrored` is required in `.wslconfig`, so Windows TUN VPNs such as `xray_tun` continue working cleanly in default NAT mode.)*
 - Decide whether to record **Section 1.1** (enabling Windows features, rebooting, and installing WSL2/Debian) or complete the Windows reboot before hitting record.
 - Ensure Google Chrome is installed on Windows (do **not** install Chrome inside WSL).
 - Have GitHub (with Copilot access), Atlassian, and Slack access ready. The PM and lead QA should join public Slack channel [`#itpm-demo`](https://app.slack.com/client/T0CUAQEF3BN/C0CU1SZ13AB).
@@ -17,7 +17,7 @@ The original `SCRUM` project and `ITPM_G7` GitHub repository remain separate fro
 
 ## 1. AI-assisted setup: WSL2 Debian Testing, VS Code, and Windows Chrome MCP
 
-> **Manual vs. AI boundary:** Steps **1.1–1.3** are quick manual bootstraps. From **1.4** onward, Copilot handles the config edits, checks, and extension installs while you approve a few human-only actions (running `apt full-upgrade`, browser OAuth, Workspace Trust, `wsl --shutdown` *only* if `.wslconfig` changes, and starting MCP servers in the UI).
+> **Manual vs. AI boundary:** Steps **1.1–1.3** are quick manual bootstraps. From **1.4** onward, Copilot handles the config edits, checks, and extension installs while you approve a few human-only actions (running `apt full-upgrade`, browser OAuth, Workspace Trust, and starting MCP servers in the UI).
 
 ### 1.1 Enable Windows features, install WSL2 + Debian, and launch Windows Chrome
 
@@ -151,13 +151,14 @@ On **Windows**, install **VS Code** (check **Add to PATH** in the installer, or 
 winget install --id Microsoft.VisualStudioCode -e --accept-package-agreements --accept-source-agreements
 ```
 
-Open a new PowerShell window (so `code` is on `PATH`) and install the **WSL** extension:
+Open a new PowerShell window (so `code` is on `PATH`), install the **WSL** extension, and install **Node.js LTS on Windows** (needed so WSL can spawn Windows `node.exe` via WSL interop to reach Windows Chrome on `http://127.0.0.1:9222` without enabling `networkingMode=mirrored`):
 
 ```powershell
 code --install-extension ms-vscode-remote.remote-wsl
+winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
 ```
 
-*(You can also install it from the VS Code Extensions panel by searching **WSL** / `ms-vscode-remote.remote-wsl`. Copilot in VS Code will install the remaining workspace extensions from `.vscode/extensions.json`.)*
+*(You can also install the **WSL** extension from the VS Code Extensions panel by searching **WSL** / `ms-vscode-remote.remote-wsl`. Copilot in VS Code will install the remaining workspace extensions from `.vscode/extensions.json`. Verify Windows Node is at `C:\Program Files\nodejs\node.exe`.)*
 
 ### 1.4 Let Copilot CLI switch Debian to `testing`, then run the upgrade
 
@@ -202,7 +203,7 @@ code .
 2. Click **Yes, I trust the authors** when prompted for Workspace Trust.
 3. Complete **VS Code GitHub OAuth**: click the **Accounts** icon in the bottom-left corner → **Sign in with GitHub**, and authorize in the browser (separate from `gh auth login`).
 
-### 1.6 Hand off workspace, extension, `.wslconfig`, and MCP setup to Copilot Agent
+### 1.6 Hand off workspace, extension, and MCP setup to Copilot Agent
 
 Open **Copilot Chat** in **Agent** mode inside the **WSL: Debian** VS Code window (if Copilot Chat isn't visible yet, install `GitHub.copilot-chat` from Extensions or run `code --install-extension GitHub.copilot-chat` in the WSL terminal).
 
@@ -215,21 +216,24 @@ Read every Markdown file in this repository, plus .mcp.json and .vscode/extensio
 
 2. Extensions: Inspect .vscode/extensions.json and install any missing recommended VS Code extensions using `code --install-extension` from the WSL integrated terminal, then verify which ones are installed.
 
-3. Windows Chrome reachability & .wslconfig: Use the workspace-root .mcp.json (do not move it into .vscode/). First run `curl -fsS http://127.0.0.1:9222/json/version` from this WSL terminal. If WSL cannot reach it, inspect Windows %UserProfile%\.wslconfig and configure WSL so it can reach Windows Chrome at http://127.0.0.1:9222: prefer adding `networkingMode=mirrored` under `[wsl2]` (preserving any existing settings) if my Windows version supports it, or explain and set up the safest localhost-only alternative (such as an SSH/port-forward bridge to the Windows host without exposing port 9222 to the LAN) if mirrored networking is unavailable. Show the exact change before editing .wslconfig, and if you change it, pause and instruct me to run `wsl --shutdown` in Windows PowerShell and reopen Debian/VS Code (restarting Chrome only if port 9222 stopped responding).
+3. Windows Chrome MCP via WSL interop (NO mirrored mode): Do NOT add `networkingMode=mirrored` to Windows %UserProfile%\.wslconfig — keep WSL2 in default NAT mode so Windows TUN VPNs (like xray_tun) stay isolated from WSL and do not break outbound internet. Verify `/mnt/c/Program Files/nodejs/node.exe` exists and verify Windows Chrome is responding on Windows loopback with `powershell.exe -NoProfile -Command "Invoke-RestMethod -Uri 'http://127.0.0.1:9222/json/version' | Select-Object Browser"`. Configure Chrome DevTools MCP to launch Windows `node.exe` directly via WSL interop (stdio bridged across WSL interop, so `127.0.0.1:9222` hits Windows loopback directly):
+   - command: "/mnt/c/Program Files/nodejs/node.exe"
+   - cwd: "/mnt/c"
+   - args: ["C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js", "-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://127.0.0.1:9222"]
+   Prefer updating the local/user Copilot MCP config (e.g. `~/.copilot/mcp-config.json` or VS Code user `mcp.json`) so the workspace-root `.mcp.json` stays clean for other platforms — or if VS Code only picks up the workspace `.mcp.json` for this session, explain before editing it and remind me NOT to commit the Windows-specific path. Do NOT duplicate the same server across multiple MCP config files, and do NOT expose port 9222 to other machines.
 
-4. MCP verification: Once the endpoint responds from WSL, guide me to start `chromeDevTools` (and `atlassian` when needed, completing its browser OAuth for itpmgroup.atlassian.net) from MCP: List Servers. Then make a read-only Chrome DevTools MCP tool call in this same Copilot session to list open tabs. Do not claim it works based only on the config, curl, or tools available in another client/session. If any check fails, explain the exact human action needed and stop short of claiming success. Do not expose port 9222 to other machines or use a personal browser profile, and never paste tokens into chat or commit credentials.
+4. MCP verification: Guide me to start `chromeDevTools` (and `atlassian` when needed, completing its browser OAuth for itpmgroup.atlassian.net) from MCP: List Servers. Then make a read-only Chrome DevTools MCP tool call in this same Copilot session to list open tabs. Do not claim it works based only on the config, Windows Invoke-RestMethod check, or tools available in another client/session. If any check fails, explain the exact human action needed and stop short of claiming success. Never use a personal browser profile, paste tokens into chat, or commit credentials.
 ```
 
 > **Quick reference — what still needs your click:**
 > - **GitHub OAuth** in VS Code (Accounts menu) and **`gh auth login`** in browser.
 > - **Workspace Trust** prompt when `code .` opens.
-> - **`wsl --shutdown`** in PowerShell *only if* Copilot had to edit `%UserProfile%\.wslconfig`.
 > - **Starting MCP servers** from **MCP: List Servers** and completing first-time **Atlassian OAuth** (`itpmgroup.atlassian.net`) in the browser.
 > - Approving **PR reviews/merges** in GitHub.
 
 Once Copilot confirms Chrome DevTools MCP lists open tabs (and Atlassian MCP is ready), transition directly into **Section 2 (PO)**, **Section 3 (Dev)**, and **Section 4 (QA)**.
 
-*(Reference note: `%UserProfile%\.wslconfig` uses `networkingMode=mirrored` under `[wsl2]` on Windows 11 22H2+; keep `.mcp.json` at the repo root launching Chrome DevTools MCP with `--browser-url=http://127.0.0.1:9222` so it connects to your Windows Chrome rather than launching a Linux browser.)*
+*(Reference note: Launching `/mnt/c/Program Files/nodejs/node.exe` via WSL interop bridges stdin/stdout across the WSL boundary and lets `node.exe` connect directly to Windows `http://127.0.0.1:9222` — completely unaffected by WSL2 NAT mode or TUN VPNs like `xray_tun`. Do not commit machine-specific `/mnt/c/...` paths to the shared repo `.mcp.json`.)*
 
 ## 2. Product Owner: refine and prioritize backlog candidates
 
@@ -293,9 +297,9 @@ The QA reviewer must make the approval decision in GitHub after independent revi
 
 ## 5. Suggested recording flow
 
-0. **Manual bootstrap:** enable `Microsoft-Windows-Subsystem-Linux` and `VirtualMachinePlatform`, reboot, install WSL2 (`wsl.exe`) + Debian, launch Windows Chrome with remote debugging (logged into GitHub & Jira), configure `sudo`/`sudoers` and relogin, install `ca-certificates curl git` + standalone Copilot CLI (`https://gh.io/copilot-install`), and install VS Code + **WSL** extension (`ms-vscode-remote.remote-wsl`) on Windows.
+0. **Manual bootstrap:** enable `Microsoft-Windows-Subsystem-Linux` and `VirtualMachinePlatform`, reboot, install WSL2 (`wsl.exe`) + Debian, launch Windows Chrome with remote debugging (logged into GitHub & Jira), configure `sudo`/`sudoers` and relogin, install `ca-certificates curl git` + standalone Copilot CLI (`https://gh.io/copilot-install`), and on Windows install VS Code + **WSL** extension (`ms-vscode-remote.remote-wsl`) + **Node.js LTS** (`winget install --id OpenJS.NodeJS.LTS -e`).
 1. **AI-assisted Debian Testing upgrade:** run `copilot` (`/login`) to back up and switch APT sources to `testing`, run `sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y`, then go straight to `git clone` `ITPM_Demo` and `code .`.
-2. **AI-assisted VS Code setup:** trust the workspace, sign in with GitHub OAuth, and paste the **1.6** Copilot Agent prompt to install `gh`/`nodejs`/`npm` (adding GitHub's official APT keyring/repo if `gh` isn't in Debian `testing`), install extensions, verify `gh auth`, check/configure `.wslconfig` if needed, start MCP servers, and verify Chrome DevTools tabs.
+2. **AI-assisted VS Code setup:** trust the workspace, sign in with GitHub OAuth, and paste the **1.6** Copilot Agent prompt to install `gh`/`nodejs`/`npm` (adding GitHub's official APT keyring/repo if `gh` isn't in Debian `testing`), install extensions, verify `gh auth`, configure `chromeDevTools` via WSL interop with Windows `node.exe` (no `networkingMode=mirrored`), start MCP servers, and verify Chrome DevTools tabs.
 3. **PO:** open the backlog, explain why `DEMO-9` and `DEMO-10` need refinement, and demonstrate dragging a candidate to a sprint and back.
 4. **SM/Dev (Niduka):** show the active sprint and `DEMO-1` / `DEMO-5`, self-assign the Dev subtask, ask Copilot to read and plan, and create the Jira-keyed branch.
 5. **Dev:** create the bounded service-history specification, inspect the diff, commit, push the branch, and open the PR.
