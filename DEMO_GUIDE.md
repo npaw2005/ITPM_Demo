@@ -216,11 +216,11 @@ Read every Markdown file in this repository, plus .mcp.json and .vscode/extensio
 
 2. Extensions: Inspect .vscode/extensions.json and install any missing recommended VS Code extensions using `code --install-extension` from the WSL integrated terminal, then verify which ones are installed.
 
-3. Windows Chrome MCP via WSL interop (NO mirrored mode): Do NOT add `networkingMode=mirrored` to Windows %UserProfile%\.wslconfig — keep WSL2 in default NAT mode so Windows TUN VPNs (like xray_tun) stay isolated from WSL and do not break outbound internet. Verify `/mnt/c/Program Files/nodejs/node.exe` exists and verify Windows Chrome is responding on Windows loopback with `powershell.exe -NoProfile -Command "Invoke-RestMethod -Uri 'http://127.0.0.1:9222/json/version' | Select-Object Browser"`. Configure Chrome DevTools MCP to launch Windows `node.exe` directly via WSL interop (stdio bridged across WSL interop, so `127.0.0.1:9222` hits Windows loopback directly):
+3. Windows Chrome MCP via WSL interop (NO mirrored mode): Do NOT add `networkingMode=mirrored` to Windows %UserProfile%\.wslconfig — keep WSL2 in default NAT mode so Windows TUN VPNs (like xray_tun) stay isolated from WSL and do not break outbound internet. Verify `/mnt/c/Program Files/nodejs/node.exe` exists and verify Windows Chrome is responding on Windows loopback with `powershell.exe -NoProfile -Command "Invoke-RestMethod -Uri 'http://127.0.0.1:9222/json/version' | Select-Object Browser"`. Confirm the workspace-root `.mcp.json` launches Chrome DevTools MCP using Windows `node.exe` via WSL interop (stdio bridged across WSL interop, so `127.0.0.1:9222` hits Windows loopback directly):
    - command: "/mnt/c/Program Files/nodejs/node.exe"
    - cwd: "/mnt/c"
    - args: ["C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js", "-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://127.0.0.1:9222"]
-   Prefer updating the local/user Copilot MCP config (e.g. `~/.copilot/mcp-config.json` or VS Code user `mcp.json`) so the workspace-root `.mcp.json` stays clean for other platforms — or if VS Code only picks up the workspace `.mcp.json` for this session, explain before editing it and remind me NOT to commit the Windows-specific path. Do NOT duplicate the same server across multiple MCP config files, and do NOT expose port 9222 to other machines.
+   Do NOT duplicate the same server across multiple MCP config files, and do NOT expose port 9222 to other machines.
 
 4. MCP verification: Guide me to start `chromeDevTools` (and `atlassian` when needed, completing its browser OAuth for itpmgroup.atlassian.net) from MCP: List Servers. Then make a read-only Chrome DevTools MCP tool call in this same Copilot session to list open tabs. Do not claim it works based only on the config, Windows Invoke-RestMethod check, or tools available in another client/session. If any check fails, explain the exact human action needed and stop short of claiming success. Never use a personal browser profile, paste tokens into chat, or commit credentials.
 ```
@@ -233,7 +233,7 @@ Read every Markdown file in this repository, plus .mcp.json and .vscode/extensio
 
 Once Copilot confirms Chrome DevTools MCP lists open tabs (and Atlassian MCP is ready), transition directly into **Section 2 (PO)**, **Section 3 (Dev)**, and **Section 4 (QA)**.
 
-*(Reference note: Launching `/mnt/c/Program Files/nodejs/node.exe` via WSL interop bridges stdin/stdout across the WSL boundary and lets `node.exe` connect directly to Windows `http://127.0.0.1:9222` — completely unaffected by WSL2 NAT mode or TUN VPNs like `xray_tun`. Do not commit machine-specific `/mnt/c/...` paths to the shared repo `.mcp.json`.)*
+*(Reference note: Launching `/mnt/c/Program Files/nodejs/node.exe` via WSL interop bridges stdin/stdout across the WSL boundary and lets `node.exe` connect directly to Windows `http://127.0.0.1:9222` — completely unaffected by WSL2 NAT mode or TUN VPNs like `xray_tun`.)*
 
 ## 2. Product Owner: refine and prioritize backlog candidates
 
