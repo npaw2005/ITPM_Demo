@@ -27,14 +27,20 @@ intervals. It uses no live vehicle data.
 
 Invalid values include negative readings, non-integer readings, and unreadable
 values. Invalid inputs are identified as invalid, excluded from affected rules,
-and are not silently coerced. If a data issue prevents every rule from being
-evaluated, the result is an empty suggestion list with a data-quality notice,
-not a claim that no service is needed.
+and are not silently coerced. Whenever an input needed by a rule is missing,
+invalid, explicitly stale, or contradictory, the output includes a data-quality
+notice naming the input and the affected rules that were skipped. This notice
+is shown even when an independent rule can still match; it does not suppress
+that independent rule's suggestion. An omitted optional history list is
+identified as unavailable and prevents the history-count rule from matching.
+If a data issue prevents every rule from being evaluated, the result is an
+empty suggestion list with the notice, not a claim that no service is needed.
 
 Each output is a fictional suggestion card containing its exact suggestion
-text, the matching demo rule ID or IDs, and the explanation for each matched
-rule. An empty list means no configured demo rule matched the usable sample
-inputs; it does not imply anything about a real vehicle.
+text, its stable suggestion key, the matching demo rule ID or IDs, and the
+explanation for each matched rule. An empty list means no configured demo rule
+matched the usable sample inputs; it does not imply anything about a real
+vehicle.
 
 ## 3. Deterministic demo decision table
 
@@ -42,17 +48,19 @@ All values and service descriptions below are fictional and for demonstration
 only. “At least” includes equality. Rules are evaluated against the supplied
 sample values; there is no prediction or model.
 
-| Rule ID | Condition (fictional demo values) | Boundary | Exact suggestion text | Explanation shown | Priority |
-| --- | --- | --- | --- | --- | ---: |
-| `DEMO-MILEAGE-01` | Current sample odometer minus latest valid sample service reading is at least **10,000 fictional demo miles**. | Below 10,000: no match. Equal to or above 10,000: match. | “Fictional demo service A — sample suggestion only.” | “This fictional rule matched because the sample odometer is at least 10,000 demo miles above the latest recorded sample service.” | 20 |
-| `DEMO-ODOMETER-02` | Current sample odometer is at least **50,000 fictional demo miles**. | Below 50,000: no match. Equal to or above 50,000: match. | “Fictional demo service A — sample suggestion only.” | “This fictional rule matched because the sample odometer is at least 50,000 demo miles.” | 10 |
-| `DEMO-HISTORY-03` | The supplied, valid sample service-history list contains at least **2 fictional records**. | Fewer than 2: no match. Exactly 2 or more: match. | “Fictional demo service B — sample suggestion only.” | “This fictional rule matched because the sample history contains at least two records.” | 30 |
+| Rule ID | Condition (fictional demo values) | Boundary | Suggestion key | Exact suggestion text | Explanation shown | Priority |
+| --- | --- | --- | --- | --- | --- | ---: |
+| `DEMO-MILEAGE-01` | Current sample odometer minus latest valid sample service reading is at least **10,000 fictional demo miles**. | Below 10,000: no match. Equal to or above 10,000: match. | `DEMO-SUGGESTION-A` | “Fictional demo service A — sample suggestion only.” | “This fictional rule matched because the sample odometer is at least 10,000 demo miles above the latest recorded sample service.” | 20 |
+| `DEMO-ODOMETER-02` | Current sample odometer is at least **50,000 fictional demo miles**. | Below 50,000: no match. Equal to or above 50,000: match. | `DEMO-SUGGESTION-A` | “Fictional demo service A — sample suggestion only.” | “This fictional rule matched because the sample odometer is at least 50,000 demo miles.” | 10 |
+| `DEMO-HISTORY-03` | The supplied, valid sample service-history list contains at least **2 fictional records**. | Fewer than 2: no match. Exactly 2 or more: match. | `DEMO-SUGGESTION-B` | “Fictional demo service B — sample suggestion only.” | “This fictional rule matched because the sample history contains at least two records.” | 30 |
 
-The two rules that yield service A intentionally overlap to demonstrate
+The suggestion key is a stable, fictional identifier assigned in this table;
+it is not derived from or compared as suggestion text. The two rules that yield
+service A intentionally use the same key, `DEMO-SUGGESTION-A`, to demonstrate
 deduplication; they do not represent separate real-world intervals. Rules are
 ordered by ascending priority number, then by rule ID for any tie. A rule whose
-required input is missing, invalid, stale, or contradictory is not considered a
-match; its unavailable input is reported rather than replaced with a default.
+input is missing, invalid, stale, or contradictory is not considered a match;
+the affected input is reported rather than replaced with a default.
 
 ## 4. Synthetic examples
 
@@ -89,6 +97,19 @@ order:
 The first card is ordered by the highest-priority matching rule that produced
 its suggestion key.
 
+### Missing required input while an independent rule matches
+
+Inputs: current sample odometer is missing; the sample history contains two
+valid fictional records. The mileage rules cannot be evaluated because their
+required odometer input is missing. `DEMO-HISTORY-03` is independent of that
+input and matches.
+
+Result: one “Fictional demo service B — sample suggestion only.” card with key
+`DEMO-SUGGESTION-B`, rule ID `DEMO-HISTORY-03`, and its documented explanation.
+The output also includes a data-quality notice stating that the current
+odometer is missing and `DEMO-MILEAGE-01` and `DEMO-ODOMETER-02` were skipped.
+The notice does not hide the history-based suggestion.
+
 ### Threshold boundary check
 
 For `DEMO-ODOMETER-02`, **49,999 fictional demo miles** is below the threshold
@@ -97,11 +118,13 @@ matches. These are synthetic boundary examples, not vehicle guidance.
 
 ## 5. Duplicate handling and traceability
 
-Each rule has a stable ID and a suggestion key. Rules that produce the same key
-create one visible card, not repeated cards. The card retains every matched
-rule ID and corresponding explanation, so deduplication does not hide why the
-suggestion appeared. Distinct suggestion keys remain separate cards. Cards
-follow the priority of their highest-priority matching rule; ties use rule ID.
+Each rule has a stable rule ID and the table assigns it a suggestion key.
+Deduplication compares these keys exactly, not suggestion text. Rules with the
+same key create one visible card, not repeated cards; the card retains every
+matched rule ID and corresponding explanation, so deduplication does not hide
+why the suggestion appeared. Rules with different keys remain separate cards
+even if their text happens to be identical. Cards follow the priority of their
+highest-priority matching rule; ties use rule ID.
 
 ## 6. Assumptions, non-goals, and open PO decisions
 
